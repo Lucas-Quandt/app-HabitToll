@@ -19,6 +19,20 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Permita que o HabitToll use a câmera para validar o seu pedágio de hábito."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Permita que o HabitToll use a câmera para validar o seu pedágio de hábito."
+        }
+      ]
+    ]
   }
 }
