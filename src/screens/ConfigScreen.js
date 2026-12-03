@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -25,18 +25,9 @@ export default function ConfigScreen() {
     setAppHabit,
     addCustomHabit,
     removeCustomHabit,
-    geminiApiKey,
-    setGeminiApiKey,
-    hasAiConfigured,
-    isUsingEnvKey,
   } = useHabitToll();
 
   const [newChallenge, setNewChallenge] = useState('');
-  const [keyDraft, setKeyDraft] = useState(geminiApiKey);
-
-  useEffect(() => {
-    setKeyDraft(geminiApiKey);
-  }, [geminiApiKey]);
 
   const handleAddChallenge = () => {
     const trimmed = newChallenge.trim();
@@ -65,22 +56,6 @@ export default function ConfigScreen() {
         },
       ]
     );
-  };
-
-  const handleSaveKey = () => {
-    const trimmed = keyDraft.trim();
-    setGeminiApiKey(trimmed);
-    Alert.alert(
-      trimmed ? 'IA Gemini ativada!' : 'Chave removida',
-      trimmed
-        ? 'Sua chave foi salva no dispositivo. Agora as fotos tiradas na câmera serão validadas pela IA.'
-        : 'Sem chave salva no app. O app usará o arquivo .env (se existir) ou o modo simulação.'
-    );
-  };
-
-  const handleClearKey = () => {
-    setKeyDraft('');
-    setGeminiApiKey('');
   };
 
   return (
@@ -222,71 +197,6 @@ export default function ConfigScreen() {
             )}
           </View>
         )}
-        ListFooterComponent={
-          <View style={styles.aiCard}>
-            <View style={styles.aiHeader}>
-              <View style={styles.aiTitleRow}>
-                <Ionicons name="sparkles" size={18} color="#4F46E5" />
-                <Text style={styles.aiTitle}>Validação por IA (Gemini Flash)</Text>
-              </View>
-              <View
-                style={[
-                  styles.aiBadge,
-                  hasAiConfigured ? styles.aiBadgeActive : styles.aiBadgeInactive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.aiBadgeText,
-                    hasAiConfigured
-                      ? styles.aiBadgeTextActive
-                      : styles.aiBadgeTextInactive,
-                  ]}
-                >
-                  {hasAiConfigured ? 'IA Ativa' : 'Simulação'}
-                </Text>
-              </View>
-            </View>
-
-            <Text style={styles.aiSubtitle}>
-              {isUsingEnvKey
-                ? 'Chave detectada automaticamente via arquivo .env (EXPO_PUBLIC_GEMINI_API_KEY).'
-                : 'Cole sua chave gratuita do Google AI Studio para validar as fotos da câmera com IA real.'}
-            </Text>
-
-            <TextInput
-              style={styles.apiInput}
-              value={keyDraft}
-              onChangeText={setKeyDraft}
-              placeholder="Cole sua Gemini API Key (AIza... ou AQ....)"
-              placeholderTextColor="#94A3B8"
-              autoCapitalize="none"
-              autoCorrect={false}
-              secureTextEntry
-            />
-
-            <View style={styles.aiButtonsRow}>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                style={styles.saveKeyButton}
-                onPress={handleSaveKey}
-              >
-                <Ionicons name="checkmark" size={16} color="#FFFFFF" />
-                <Text style={styles.saveKeyButtonText}>Salvar chave</Text>
-              </TouchableOpacity>
-
-              {geminiApiKey ? (
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  style={styles.clearKeyButton}
-                  onPress={handleClearKey}
-                >
-                  <Text style={styles.clearKeyButtonText}>Remover</Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
-          </View>
-        }
         ListEmptyComponent={
           <View style={styles.emptyBox}>
             <Text style={styles.emptyText}>Nenhum aplicativo disponível.</Text>
@@ -478,103 +388,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#94A3B8',
     marginTop: 10,
-  },
-  aiCard: {
-    marginTop: 8,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  aiHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  aiTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flex: 1,
-  },
-  aiTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  aiBadge: {
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-  },
-  aiBadgeActive: {
-    backgroundColor: '#D1FAE5',
-  },
-  aiBadgeInactive: {
-    backgroundColor: '#F1F5F9',
-  },
-  aiBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  aiBadgeTextActive: {
-    color: '#047857',
-  },
-  aiBadgeTextInactive: {
-    color: '#64748B',
-  },
-  aiSubtitle: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 6,
-    lineHeight: 18,
-  },
-  apiInput: {
-    marginTop: 12,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    fontSize: 13,
-    color: '#0F172A',
-  },
-  aiButtonsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 10,
-  },
-  saveKeyButton: {
-    flex: 1,
-    backgroundColor: '#4F46E5',
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  saveKeyButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  clearKeyButton: {
-    backgroundColor: '#FEE2E2',
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  clearKeyButtonText: {
-    color: '#DC2626',
-    fontSize: 13,
-    fontWeight: '700',
   },
   emptyBox: {
     padding: 24,

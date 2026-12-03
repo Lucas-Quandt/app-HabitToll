@@ -23,7 +23,7 @@ O **HabitToll** transforma o impulso de abrir redes sociais (Instagram, TikTok, 
 - **Listagens dinâmicas:** uso de `FlatList` com filtros e tratamento visual para listas vazias (`ListEmptyComponent`).
 - **Desafios personalizados:** criação e remoção de desafios próprios que já funcionam com a validação por IA.
 - **Validação real por IA + Modo Simulação:** suporte à API do Gemini via `fetch` e opção de simulação rápida para testes sem chave/webcam.
-- **Persistência local (`AsyncStorage`):** apps configurados, desafios personalizados, tempo de liberação, cronômetro ativo, *streak*, uso da emergência do dia, histórico e chave da IA permanecem salvos ao fechar e reabrir o aplicativo.
+- **Persistência local (`AsyncStorage`):** apps configurados, desafios personalizados, tempo de liberação, cronômetro ativo, *streak*, uso da emergência do dia e histórico permanecem salvos ao fechar e reabrir o aplicativo.
 
 ---
 
@@ -100,13 +100,11 @@ Para rodar no celular físico via **Expo Go**, rode `npx expo start` (ou `npx.cm
 Sem chave configurada, o app funciona normalmente em **Modo Simulação**. Para ativar a validação real de fotos com o **Google Gemini**:
 
 1. Gere uma chave gratuita no [Google AI Studio](https://aistudio.google.com/apikey).
-2. Escolha uma das duas opções:
-   - **Direto pelo app:** abra a aba **Configurar**, role até **Validação por IA (Gemini Flash)**, cole sua chave e toque em **Salvar chave**.
-   - **Via arquivo `.env`:** copie `.env.example` para `.env` na raiz do projeto e preencha:
-     ```env
-     EXPO_PUBLIC_GEMINI_API_KEY=sua_chave_aqui
-     ```
-     Depois reinicie o Expo com `npx expo start --android -c`.
+2. Crie um arquivo `.env` na raiz do projeto (copiando `.env.example` — o `.env` já está no `.gitignore` e nunca sobe para o GitHub) e preencha:
+   ```env
+   EXPO_PUBLIC_GEMINI_API_KEY=sua_chave_aqui
+   ```
+3. Reinicie o Expo com cache limpo (`npx expo start --android -c` ou `npx.cmd expo start --android -c`).
 
 > **Dica para Emulador no Android Studio:** para usar a webcam do PC na câmera do emulador, abra o *Device Manager* → edite o dispositivo → *Additional / Advanced Settings* → *Camera (Back)* → selecione **Webcam0** e inicie o emulador usando **Cold Boot**.
 

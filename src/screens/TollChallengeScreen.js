@@ -64,7 +64,7 @@ export default function TollChallengeScreen({ route, navigation }) {
       setValidationFeedback(
         hasAiConfigured
           ? 'Validação simulada concluída para demonstração.'
-          : 'Modo simulação ativo. Adicione uma chave Gemini em Configurar para validar fotos com IA real.'
+          : 'Validação concluída no modo demonstração.'
       );
       setStep('approved');
     }, 1200);
@@ -424,8 +424,8 @@ export default function TollChallengeScreen({ route, navigation }) {
           <Ionicons name="shield-outline" size={16} color="#64748B" />
           <Text style={styles.antiCheatText}>
             {hasAiConfigured
-              ? 'A foto é tirada na hora pela câmera (sem galeria) e analisada pela IA Gemini Flash.'
-              : 'A foto é tirada na hora pela câmera (sem galeria). Configure sua chave Gemini na aba Configurar para ativar a IA.'}
+              ? 'A foto é tirada na hora pela câmera (sem galeria) e analisada pela IA Gemini.'
+              : 'A foto é tirada na hora pela câmera (sem galeria) para evitar trapaças.'}
           </Text>
         </View>
 

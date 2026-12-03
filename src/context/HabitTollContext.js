@@ -38,7 +38,6 @@ export function HabitTollProvider({ children }) {
   const [streak, setStreak] = useState(0);
   const [lastTollDate, setLastTollDate] = useState(null);
   const [emergencyLastUsedDate, setEmergencyLastUsedDate] = useState(null);
-  const [geminiApiKey, setGeminiApiKey] = useState('');
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -95,10 +94,6 @@ export function HabitTollProvider({ children }) {
           if (typeof parsed.emergencyLastUsedDate === 'string') {
             setEmergencyLastUsedDate(parsed.emergencyLastUsedDate);
           }
-
-          if (typeof parsed.geminiApiKey === 'string') {
-            setGeminiApiKey(parsed.geminiApiKey);
-          }
         }
       } catch (error) {
         console.warn('Erro ao carregar dados do AsyncStorage:', error);
@@ -132,7 +127,6 @@ export function HabitTollProvider({ children }) {
           streak,
           lastTollDate,
           emergencyLastUsedDate,
-          geminiApiKey,
         };
         await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (error) {
@@ -151,7 +145,6 @@ export function HabitTollProvider({ children }) {
     streak,
     lastTollDate,
     emergencyLastUsedDate,
-    geminiApiKey,
   ]);
 
   const hasActiveUnlock = useMemo(() => {
@@ -329,8 +322,7 @@ export function HabitTollProvider({ children }) {
     setEmergencyLastUsedDate(null);
   };
 
-  const envApiKey = (process.env.EXPO_PUBLIC_GEMINI_API_KEY || '').trim();
-  const effectiveApiKey = geminiApiKey.trim() || envApiKey;
+  const effectiveApiKey = (process.env.EXPO_PUBLIC_GEMINI_API_KEY || '').trim();
   const hasAiConfigured = Boolean(effectiveApiKey);
 
   const value = {
@@ -345,11 +337,8 @@ export function HabitTollProvider({ children }) {
     streak,
     todayPaidCount,
     canUseEmergencyToday,
-    geminiApiKey,
-    setGeminiApiKey,
     effectiveApiKey,
     hasAiConfigured,
-    isUsingEnvKey: !geminiApiKey.trim() && Boolean(envApiKey),
     toggleAppEnabled,
     setAppHabit,
     addCustomHabit,
