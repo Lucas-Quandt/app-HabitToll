@@ -1,5 +1,5 @@
-import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
@@ -8,6 +8,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 
 import { HabitTollProvider, useHabitToll } from './src/context/HabitTollContext';
+import SplashIntro from './src/components/SplashIntro';
 import HomeScreen from './src/screens/HomeScreen';
 import ConfigScreen from './src/screens/ConfigScreen';
 import HistoryScreen from './src/screens/HistoryScreen';
@@ -77,40 +78,45 @@ function MainTabs() {
 
 function RootNavigator() {
   const { isLoaded } = useHabitToll();
-
-  if (!isLoaded) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#10B981" />
-        <Text style={styles.loadingText}>Carregando seus hábitos...</Text>
-      </View>
-    );
-  }
+  const [showSplash, setShowSplash] = useState(true);
 
   return (
-    <NavigationContainer>
-      <Stack.Navigator
-        screenOptions={{
-          headerStyle: { backgroundColor: '#FFFFFF' },
-          headerTitleStyle: { fontWeight: '700', color: '#0F172A' },
-          headerTintColor: '#0F172A',
-          headerShadowVisible: false,
-        }}
-      >
-        <Stack.Screen
-          name="MainTabs"
-          component={MainTabs}
-          options={{ headerShown: false }}
+    <View style={styles.root}>
+      <StatusBar style={showSplash ? 'light' : 'dark'} />
+
+      {isLoaded ? (
+        <NavigationContainer>
+          <Stack.Navigator
+            screenOptions={{
+              headerStyle: { backgroundColor: '#FFFFFF' },
+              headerTitleStyle: { fontWeight: '700', color: '#0F172A' },
+              headerTintColor: '#0F172A',
+              headerShadowVisible: false,
+            }}
+          >
+            <Stack.Screen
+              name="MainTabs"
+              component={MainTabs}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="TollChallenge"
+              component={TollChallengeScreen}
+              options={({ route }) => ({
+                title: `Pedágio • ${route.params?.appName || 'App'}`,
+              })}
+            />
+          </Stack.Navigator>
+        </NavigationContainer>
+      ) : null}
+
+      {showSplash ? (
+        <SplashIntro
+          isAppReady={isLoaded}
+          onFinish={() => setShowSplash(false)}
         />
-        <Stack.Screen
-          name="TollChallenge"
-          component={TollChallengeScreen}
-          options={({ route }) => ({
-            title: `Pedágio • ${route.params?.appName || 'App'}`,
-          })}
-        />
-      </Stack.Navigator>
-    </NavigationContainer>
+      ) : null}
+    </View>
   );
 }
 
@@ -118,7 +124,6 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <HabitTollProvider>
-        <StatusBar style="dark" />
         <RootNavigator />
       </HabitTollProvider>
     </SafeAreaProvider>
@@ -126,16 +131,8 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  loadingContainer: {
+  root: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  loadingText: {
-    fontSize: 14,
-    color: '#64748B',
-    fontWeight: '600',
+    backgroundColor: '#0F172A',
   },
 });

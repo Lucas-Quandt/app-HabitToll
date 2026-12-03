@@ -4,8 +4,13 @@
     "slug": "app-HabitToll",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/habittoll-logo.png",
     "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/habittoll-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F172A"
+    },
     "ios": {
       "supportsTablet": true
     },
