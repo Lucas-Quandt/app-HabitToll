@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEFAULT_APPS, HABITS } from '../data/mockData';
+import { getLevelProgress, XP_PER_TOLL } from '../utils/levelSystem';
 
 const STORAGE_KEY = '@habittoll_state_v1';
 const CUSTOM_COLORS = ['#EC4899', '#14B8A6', '#6366F1', '#EA580C'];
@@ -35,6 +36,7 @@ export function HabitTollProvider({ children }) {
   const [unlockDuration, setUnlockDuration] = useState(15);
   const [activeUnlocks, setActiveUnlocks] = useState({});
   const [history, setHistory] = useState([]);
+  const [totalPaidTolls, setTotalPaidTolls] = useState(0);
   const [streak, setStreak] = useState(0);
   const [lastTollDate, setLastTollDate] = useState(null);
   const [emergencyLastUsedDate, setEmergencyLastUsedDate] = useState(null);
@@ -83,6 +85,15 @@ export function HabitTollProvider({ children }) {
             setHistory(parsed.history);
           }
 
+          if (typeof parsed.totalPaidTolls === 'number') {
+            setTotalPaidTolls(Math.max(0, parsed.totalPaidTolls));
+          } else if (Array.isArray(parsed.history)) {
+            const migratedPaidCount = parsed.history.filter(
+              (item) => item.method === 'photo'
+            ).length;
+            setTotalPaidTolls(migratedPaidCount);
+          }
+
           if (typeof parsed.streak === 'number') {
             setStreak(parsed.streak);
           }
@@ -124,6 +135,7 @@ export function HabitTollProvider({ children }) {
           unlockDuration,
           activeUnlocks,
           history,
+          totalPaidTolls,
           streak,
           lastTollDate,
           emergencyLastUsedDate,
@@ -142,6 +154,7 @@ export function HabitTollProvider({ children }) {
     unlockDuration,
     activeUnlocks,
     history,
+    totalPaidTolls,
     streak,
     lastTollDate,
     emergencyLastUsedDate,
@@ -200,6 +213,10 @@ export function HabitTollProvider({ children }) {
     }).length;
   }, [history, todayKey]);
 
+  const levelProgress = useMemo(() => {
+    return getLevelProgress(totalPaidTolls);
+  }, [totalPaidTolls]);
+
   const toggleAppEnabled = (appId) => {
     setAppConfigs((prev) =>
       prev.map((item) =>
@@ -253,7 +270,7 @@ export function HabitTollProvider({ children }) {
   const unlockAppWithRecord = (appId, method, photoUri = null) => {
     const targetApp = apps.find((item) => item.id === appId);
     if (!targetApp) {
-      return;
+      return null;
     }
 
     const currentTime = Date.now();
@@ -284,19 +301,32 @@ export function HabitTollProvider({ children }) {
     setHistory((prev) => [newEntry, ...prev]);
 
     if (method === 'photo') {
+      const before = getLevelProgress(totalPaidTolls);
+      const after = getLevelProgress(totalPaidTolls + 1);
+      setTotalPaidTolls((prev) => prev + 1);
+
       const today = getTodayKey(new Date(currentTime));
       if (lastTollDate !== today) {
         const yesterday = getYesterdayKey();
         setStreak((prev) => (lastTollDate === yesterday ? prev + 1 : 1));
         setLastTollDate(today);
       }
+
+      return {
+        xpGained: XP_PER_TOLL,
+        before,
+        after,
+        leveledUp: after.level > before.level,
+      };
     } else if (method === 'emergency') {
       setEmergencyLastUsedDate(getTodayKey(new Date(currentTime)));
     }
+
+    return null;
   };
 
   const payToll = (appId, photoUri = null) => {
-    unlockAppWithRecord(appId, 'photo', photoUri);
+    return unlockAppWithRecord(appId, 'photo', photoUri);
   };
 
   const useEmergencyUnlock = (appId) => {
@@ -317,6 +347,7 @@ export function HabitTollProvider({ children }) {
 
   const clearHistory = () => {
     setHistory([]);
+    setTotalPaidTolls(0);
     setStreak(0);
     setLastTollDate(null);
     setEmergencyLastUsedDate(null);
@@ -334,6 +365,8 @@ export function HabitTollProvider({ children }) {
     unlockDuration,
     setUnlockDuration,
     history,
+    totalPaidTolls,
+    levelProgress,
     streak,
     todayPaidCount,
     canUseEmergencyToday,

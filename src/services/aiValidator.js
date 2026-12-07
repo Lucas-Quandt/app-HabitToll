@@ -4,6 +4,20 @@ const FALLBACK_MODELS = [
   'gemini-3.1-flash-lite',
 ];
 
+export const FALLBACK_KARMA_WARNINGS = [
+  "Se você estiver mentindo, um carro vai passar numa poça d'água e te molhar hoje!",
+  'Se for trapaça, seu fone de ouvido vai dar nó sozinho no bolso pelo resto da semana!',
+  'Olho vivo: se não fez de verdade, seu celular vai ficar em 1% bem longe da tomada!',
+  'Se estiver fingindo o desafio, você vai pisar descalço numa peça de Lego hoje!',
+  'Se trapaceou, o Wi-Fi vai cair bem na melhor parte do vídeo!',
+  'Se você não cumpriu de verdade, vai bater o dedinho do pé na quina da cama hoje!',
+];
+
+export function getRandomKarmaWarning() {
+  const index = Math.floor(Math.random() * FALLBACK_KARMA_WARNINGS.length);
+  return FALLBACK_KARMA_WARNINGS[index];
+}
+
 function getAiStudioEndpoint(model) {
   return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 }
@@ -20,14 +34,23 @@ function parseAiResponse(rawText) {
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);
       if (typeof parsed.approved === 'boolean') {
+        const reason =
+          typeof parsed.reason === 'string' && parsed.reason.trim()
+            ? parsed.reason.trim()
+            : parsed.approved
+              ? 'Hábito confirmado pela IA.'
+              : 'A imagem não corresponde ao hábito configurado.';
+
+        const karmaWarning = parsed.approved
+          ? typeof parsed.karmaWarning === 'string' && parsed.karmaWarning.trim()
+            ? parsed.karmaWarning.trim()
+            : getRandomKarmaWarning()
+          : '';
+
         return {
           approved: parsed.approved,
-          reason:
-            typeof parsed.reason === 'string' && parsed.reason.trim()
-              ? parsed.reason.trim()
-              : parsed.approved
-                ? 'Hábito confirmado pela IA.'
-                : 'A imagem não corresponde ao hábito configurado.',
+          reason,
+          karmaWarning,
         };
       }
     }
@@ -49,6 +72,7 @@ function parseAiResponse(rawText) {
         : approved
           ? 'Hábito confirmado pela IA.'
           : 'A IA não confirmou o hábito nesta foto.',
+    karmaWarning: approved ? getRandomKarmaWarning() : '',
   };
 }
 
@@ -81,8 +105,12 @@ export async function validateHabitPhoto({ apiKey, base64Image, habit }) {
     'Você é o validador visual do aplicativo HabitToll.',
     `Hábito exigido: "${habit.title}".`,
     `Pergunta de verificação: ${habit.aiQuestion}`,
-    'Analise a imagem com bom senso e responda APENAS em JSON válido neste formato exato:',
-    '{"approved": true ou false, "reason": "frase curta em português com no máximo 15 palavras explicando o que você viu"}',
+    'Analise a imagem com rigor e bom senso, e responda APENAS em JSON válido neste formato exato:',
+    '{',
+    '  "approved": true ou false,',
+    '  "reason": "frase curta em português (máx. 15 palavras) explicando o que você viu na imagem",',
+    '  "karmaWarning": "se approved for true, invente UMA frase curta, leve, criativa e engraçada de aviso de karma caso a pessoa esteja mentindo ou fingindo que fez o desafio (estilo: Se você estiver mentindo, um carro vai passar numa poça d\'água e te molhar hoje!). Varie sempre e seja bem-humorado e inofensivo. Se approved for false, retorne string vazia."',
+    '}',
   ].join('\n');
 
   const payload = {
@@ -103,7 +131,7 @@ export async function validateHabitPhoto({ apiKey, base64Image, habit }) {
       },
     ],
     generationConfig: {
-      temperature: 0.1,
+      temperature: 0.45,
       responseMimeType: 'application/json',
     },
   };
@@ -157,7 +185,6 @@ export async function validateHabitPhoto({ apiKey, base64Image, habit }) {
         return parseAiResponse(text);
       }
 
-      // Se for erro temporário de demanda/modelo indisponível, tenta o próximo modelo da lista
       const retryableStatus =
         response.status === 404 ||
         response.status === 429 ||

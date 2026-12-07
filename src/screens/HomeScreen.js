@@ -9,6 +9,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useHabitToll } from '../context/HabitTollContext';
 import AppTollCard from '../components/AppTollCard';
+import LevelProgressCard from '../components/LevelProgressCard';
 import StatBadge from '../components/StatBadge';
 
 const FILTERS = [
@@ -21,6 +22,7 @@ export default function HomeScreen({ navigation }) {
   const {
     apps,
     unlockDuration,
+    levelProgress,
     streak,
     todayPaidCount,
     canUseEmergencyToday,
@@ -74,6 +76,8 @@ export default function HomeScreen({ navigation }) {
                 <Ionicons name="shield-checkmark" size={28} color="#10B981" />
               </View>
             </View>
+
+            <LevelProgressCard levelProgress={levelProgress} />
 
             <View style={styles.statsRow}>
               <StatBadge

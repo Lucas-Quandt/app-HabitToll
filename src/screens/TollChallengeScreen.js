@@ -12,7 +12,8 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useHabitToll } from '../context/HabitTollContext';
-import { validateHabitPhoto } from '../services/aiValidator';
+import LevelProgressCard from '../components/LevelProgressCard';
+import { getRandomKarmaWarning, validateHabitPhoto } from '../services/aiValidator';
 
 export default function TollChallengeScreen({ route, navigation }) {
   const { appId, appName, habitId } = route.params || {};
@@ -34,8 +35,10 @@ export default function TollChallengeScreen({ route, navigation }) {
   const [capturedPhotoUri, setCapturedPhotoUri] = useState(null);
   const [unlockMethod, setUnlockMethod] = useState('photo');
   const [validationFeedback, setValidationFeedback] = useState('');
+  const [karmaWarning, setKarmaWarning] = useState('');
   const [validationError, setValidationError] = useState(null);
   const [usedRealAi, setUsedRealAi] = useState(false);
+  const [tollReward, setTollReward] = useState(null);
 
   const app = apps.find((item) => item.id === appId);
   const habit = app ? app.habit : getHabit(habitId);
@@ -57,15 +60,19 @@ export default function TollChallengeScreen({ route, navigation }) {
     setUsedRealAi(false);
     setValidationError(null);
     setValidationFeedback('');
+    setKarmaWarning('');
+    setTollReward(null);
     setStep('validating');
 
     validationTimerRef.current = setTimeout(() => {
-      payToll(appId, photoUri);
+      const reward = payToll(appId, photoUri);
+      setTollReward(reward);
       setValidationFeedback(
         hasAiConfigured
           ? 'Validação simulada concluída para demonstração.'
           : 'Validação concluída no modo demonstração.'
       );
+      setKarmaWarning(getRandomKarmaWarning());
       setStep('approved');
     }, 1200);
   };
@@ -76,6 +83,8 @@ export default function TollChallengeScreen({ route, navigation }) {
     setUsedRealAi(true);
     setValidationError(null);
     setValidationFeedback('');
+    setKarmaWarning('');
+    setTollReward(null);
     setStep('validating');
 
     try {
@@ -88,7 +97,9 @@ export default function TollChallengeScreen({ route, navigation }) {
       setValidationFeedback(result.reason);
 
       if (result.approved) {
-        payToll(appId, photo?.uri || null);
+        setKarmaWarning(result.karmaWarning || getRandomKarmaWarning());
+        const reward = payToll(appId, photo?.uri || null);
+        setTollReward(reward);
         setStep('approved');
       } else {
         setStep('rejected');
@@ -167,6 +178,8 @@ export default function TollChallengeScreen({ route, navigation }) {
               setUnlockMethod('emergency');
               setUsedRealAi(false);
               setValidationFeedback('');
+              setKarmaWarning('');
+              setTollReward(null);
               setStep('approved');
             }
           },
@@ -280,23 +293,49 @@ export default function TollChallengeScreen({ route, navigation }) {
     const isEmergency = unlockMethod === 'emergency';
 
     return (
-      <View style={styles.centerScreen}>
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={styles.approvedScrollContent}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.stateCard}>
           <View
             style={[
               styles.bigIconCircle,
-              { backgroundColor: isEmergency ? '#FEF3C7' : '#D1FAE5' },
+              {
+                backgroundColor: isEmergency
+                  ? '#FEF3C7'
+                  : tollReward?.leveledUp
+                  ? '#FEF3C7'
+                  : '#D1FAE5',
+              },
             ]}
           >
             <Ionicons
-              name={isEmergency ? 'flash' : 'checkmark-circle'}
+              name={
+                isEmergency
+                  ? 'flash'
+                  : tollReward?.leveledUp
+                  ? 'trophy'
+                  : 'checkmark-circle'
+              }
               size={44}
-              color={isEmergency ? '#D97706' : '#059669'}
+              color={
+                isEmergency
+                  ? '#D97706'
+                  : tollReward?.leveledUp
+                  ? '#D97706'
+                  : '#059669'
+              }
             />
           </View>
 
           <Text style={styles.stateTitle}>
-            {isEmergency ? 'Emergência ativada!' : 'Pedágio aprovado!'}
+            {isEmergency
+              ? 'Emergência ativada!'
+              : tollReward?.leveledUp
+              ? 'Pedágio aprovado • Novo nível!'
+              : 'Pedágio aprovado!'}
           </Text>
           <Text style={styles.stateSubtitle}>
             {resolvedAppName} foi liberado por{' '}
@@ -304,35 +343,23 @@ export default function TollChallengeScreen({ route, navigation }) {
             cronômetro já está rodando na tela inicial.
           </Text>
 
-          {validationFeedback ? (
-            <View
-              style={[
-                styles.feedbackPill,
-                usedRealAi ? styles.feedbackPillAi : styles.feedbackPillSim,
-              ]}
-            >
-              <Ionicons
-                name={usedRealAi ? 'sparkles' : 'information-circle'}
-                size={16}
-                color={usedRealAi ? '#4338CA' : '#475569'}
-              />
-              <Text
-                style={[
-                  styles.feedbackPillText,
-                  usedRealAi ? styles.feedbackPillTextAi : styles.feedbackPillTextSim,
-                ]}
-              >
-                {usedRealAi ? `IA Gemini: ${validationFeedback}` : validationFeedback}
-              </Text>
-            </View>
+          {!isEmergency && tollReward ? (
+            <LevelProgressCard
+              levelProgress={tollReward.after}
+              previousProgress={tollReward.before}
+              xpGained={tollReward.xpGained}
+              leveledUp={tollReward.leveledUp}
+              compact
+            />
           ) : null}
 
-          {!isEmergency ? (
-            <View style={styles.rewardPill}>
-              <Ionicons name="flame" size={16} color="#EA580C" />
-              <Text style={styles.rewardPillText}>
-                Hábito registrado no histórico e na sua sequência!
-              </Text>
+          {!isEmergency && karmaWarning ? (
+            <View style={styles.karmaBox}>
+              <View style={styles.karmaHeader}>
+                <Ionicons name="eye" size={18} color="#9333EA" />
+                <Text style={styles.karmaTitle}>Aviso de Karma</Text>
+              </View>
+              <Text style={styles.karmaText}>"{karmaWarning}"</Text>
             </View>
           ) : null}
 
@@ -344,7 +371,7 @@ export default function TollChallengeScreen({ route, navigation }) {
             <Text style={styles.primaryButtonText}>Voltar ao início</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -689,6 +716,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 20,
   },
+  approvedScrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: 20,
+  },
   stateCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
@@ -747,49 +779,37 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#0F172A',
   },
-  feedbackPill: {
+  karmaBox: {
     width: '100%',
+    backgroundColor: '#FAF5FF',
+    borderWidth: 1.5,
+    borderColor: '#D8B4FE',
+    borderRadius: 16,
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+    marginBottom: 20,
+    alignItems: 'center',
+  },
+  karmaHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 10,
-  },
-  feedbackPillAi: {
-    backgroundColor: '#EEF2FF',
-  },
-  feedbackPillSim: {
-    backgroundColor: '#F1F5F9',
-  },
-  feedbackPillText: {
-    fontSize: 12,
-    fontWeight: '600',
-    flex: 1,
-    lineHeight: 17,
-  },
-  feedbackPillTextAi: {
-    color: '#3730A3',
-  },
-  feedbackPillTextSim: {
-    color: '#475569',
-  },
-  rewardPill: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#FFF7ED',
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 18,
+    marginBottom: 8,
   },
-  rewardPillText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#C2410C',
-    flex: 1,
+  karmaTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#7E22CE',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+  karmaText: {
+    fontSize: 17,
+    fontStyle: 'italic',
+    fontWeight: '700',
+    color: '#581C87',
+    lineHeight: 24,
+    textAlign: 'center',
   },
 });

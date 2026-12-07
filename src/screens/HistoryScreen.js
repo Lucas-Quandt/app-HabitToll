@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHabitToll } from '../context/HabitTollContext';
+import LevelProgressCard from '../components/LevelProgressCard';
 import StatBadge from '../components/StatBadge';
 
 const HISTORY_FILTERS = [
@@ -27,7 +28,7 @@ function formatDateTime(timestamp) {
 }
 
 export default function HistoryScreen() {
-  const { history, streak, clearHistory } = useHabitToll();
+  const { history, levelProgress, streak, clearHistory } = useHabitToll();
   const [filter, setFilter] = useState('all');
 
   const paidEntries = useMemo(() => {
@@ -48,7 +49,7 @@ export default function HistoryScreen() {
   const handleClear = () => {
     Alert.alert(
       'Limpar histórico?',
-      'Isso apagará os registros salvos e reiniciará a sequência atual.',
+      'Isso apagará os registros salvos e reiniciará a sequência e o nível atual.',
       [
         { text: 'Cancelar', style: 'cancel' },
         { text: 'Limpar', style: 'destructive', onPress: clearHistory },
@@ -65,6 +66,8 @@ export default function HistoryScreen() {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <View style={styles.headerBlock}>
+            <LevelProgressCard levelProgress={levelProgress} />
+
             <View style={styles.statsRow}>
               <StatBadge
                 icon="flame"
